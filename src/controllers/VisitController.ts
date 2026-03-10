@@ -11,7 +11,8 @@ import path from "path";
 
 export const registerVisit = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction,
 ): Promise<any> => {
   try {
     const {
@@ -36,7 +37,6 @@ export const registerVisit = async (
       asistentes,
       documentVisit,
     } = req.body;
-
     await prisma.solicitudVisita.create({
       data: {
         municipio,
@@ -66,12 +66,12 @@ export const registerVisit = async (
           })),
         },
         documentVisit,
-        userId: "8facff9f-1017-47d7-a830-60a0ee321a65",
+        userId: process.env.USER_VISIT_ADMIN,
       },
     });
 
     res.send(
-      "se le informara por correo electrónico el resultado, en cuanto se acepte se le enviará un documento con el registro de la visita"
+      "se le informara por correo electrónico el resultado, en cuanto se acepte se le enviará un documento con el registro de la visita",
     );
   } catch (error) {
     console.log(error);
@@ -81,7 +81,7 @@ export const registerVisit = async (
 
 export const updateVisit = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<any> => {
   try {
     const {
@@ -154,7 +154,7 @@ export const updateVisit = async (
 
 export const updateStatusVisit = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<any> => {
   try {
     const { id, evaluacion } = req.body;
@@ -187,7 +187,7 @@ export const updateStatusVisit = async (
     }
 
     res.send(
-      "Estado de la visita actualizado correctamente. Se envió un correo al visitante si la visita fue aprobada."
+      "Estado de la visita actualizado correctamente. Se envió un correo al visitante si la visita fue aprobada.",
     );
   } catch (error) {
     console.error(error);
@@ -199,7 +199,7 @@ export const updateStatusVisit = async (
 
 export const getVisitCenterByUser = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<any> => {
   try {
     const visits = await prisma.solicitudVisita.findMany({
@@ -222,7 +222,7 @@ export const getVisitCenterByUser = async (
 
 export const getVisitById = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<any> => {
   try {
     const { id } = req.params;
@@ -241,7 +241,7 @@ export const getVisitById = async (
 
 export const getVisitByDate = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<any> => {
   try {
     const { from, to, empresa, limit = "10", page } = req.query;
@@ -307,7 +307,7 @@ export const getVisitByDate = async (
 
 export const deleteVisit = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<any> => {
   try {
     const { id } = req.params;
@@ -333,7 +333,7 @@ export const deleteVisit = async (
 export const uploadPdf = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<any> => {
   const form = formidable({
     multiples: false,
@@ -364,7 +364,6 @@ export const uploadPdf = async (
         });
 
       if (uploadError) {
-        console.error(uploadError);
         return res
           .status(500)
           .json({ error: "Error al subir el archivo a Supabase" });
@@ -407,6 +406,73 @@ export const uploadPdf = async (
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Error inesperado" });
+  }
+};
+
+export const uploadDocumentVisitUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<any> => {
+  const form = formidable({
+    multiples: false,
+    keepExtensions: true,
+  });
+
+  try {
+    form.parse(req, async (error, fields, files) => {
+      if (error) {
+        return res.status(500).json({ error: "Error al procesar el archivo" });
+      }
+
+      const file = Array.isArray(files.file) ? files.file[0] : files.file;
+
+      if (!file) {
+        return res
+          .status(400)
+          .json({ error: "No se ha enviado ningún archivo" });
+      }
+
+      const filePath = file.filepath;
+      const originalName = file.originalFilename || "archivo";
+      const extension = path.extname(originalName);
+
+      const fileName = `${uuid()}${extension}`;
+
+      try {
+        const fileBuffer = fs.readFileSync(filePath);
+
+        const { error: uploadError } = await supabase.storage
+          .from("serviciosgenerales")
+          .upload(fileName, fileBuffer, {
+            contentType: file.mimetype || "application/octet-stream",
+            upsert: false,
+          });
+
+        if (uploadError) {
+          console.error("Supabase Error:", uploadError);
+          return res
+            .status(500)
+            .json({ error: "Error al subir a almacenamiento" });
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from("serviciosgenerales")
+          .getPublicUrl(fileName);
+
+        fs.unlinkSync(filePath);
+
+        return res.status(200).send(publicUrlData.publicUrl);
+      } catch (readError) {
+        console.error("File System Error:", readError);
+        return res
+          .status(500)
+          .json({ error: "Error al leer el archivo temporal" });
+      }
+    });
+  } catch (e) {
+    console.error("Catch Error:", e);
+    return res.status(500).json({ error: "Error inesperado en el servidor" });
   }
 };
 

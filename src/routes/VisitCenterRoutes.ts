@@ -7,6 +7,7 @@ import {
   updateVisit,
   uploadPdf,
   getVisitCenterByUser,
+  uploadDocumentVisitUser,
 } from "../controllers/VisitController";
 import { isAuthenticated } from "../middleware/auth";
 
@@ -20,5 +21,6 @@ router.delete("/delete-visit/:id", isAuthenticated, updateVisit);
 router.get("/get-visit-by-date", isAuthenticated, getVisitByDate);
 router.patch("/update-status-visit/:id", isAuthenticated, updateStatusVisit);
 router.post("/upload-pdf/:id", isAuthenticated, uploadPdf);
+router.post("/upload-document", uploadDocumentVisitUser);
 
 export default router;

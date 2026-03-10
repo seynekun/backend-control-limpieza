@@ -71,3 +71,46 @@ export class ConfirmVisit {
     console.log(send);
   };
 }
+
+type Visit = {
+  nomnbres: string;
+  tipodocumento: string;
+  numeroDocumento: string;
+  dependencia: string;
+};
+interface INotificationVisit {
+  municipio: string;
+  dia: string;
+  mes: string;
+  anio: string;
+  nombres: string;
+  empresa: string;
+  area: string;
+  email: string;
+  telefono: string;
+  fechaVisitaDia: string;
+  fechaVisitaMes: string;
+  fechaVisitaAnio: string;
+  horaInicio: string;
+  horaFin: string;
+  dependencia: string;
+  objeto: string;
+  material: string;
+  asistentes: Visit[];
+  documentVisit: string;
+}
+
+export class sendNotificationVisit {
+  static sendNotificationVisit = async (user: IVisit) => {
+    const send = await resend.emails.send({
+      from: "Asoseynekun <asoseynekun@gruposeynekun.com>",
+      to: user.email,
+      subject: "Solicitud de visita",
+      // text: `Hola, el usuario ${user.visita.} ha sol`,
+      html: `
+      
+      
+      `,
+    });
+  };
+}
